@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07111f" />
+    <meta name="description" content="FlightPulse turns live OpenSky Network aircraft telemetry into a clear, educational flight atlas." />
+    <title>FlightPulse — Live Telemetry Atlas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="map-markers.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#top" aria-label="FlightPulse home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span class="brand-name">flight<span>pulse</span></span>
+        </a>
+        <div class="topbar-meta">
+          <span class="eyebrow">LIVE AVIATION ATLAS</span>
+          <span class="topbar-divider"></span>
+          <span class="source-chip"><span class="source-dot"></span> OpenSky Network</span>
+        </div>
+        <button class="refresh-button" id="refreshButton" type="button"><span class="refresh-icon">↻</span> Refresh now</button>
+      </header>
+
+      <main id="top">
+        <section class="hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow coral-label"><span class="pulse-dot"></span> Flight operations / live view</div>
+            <h1>Europe, <em>in the air.</em></h1>
+            <p class="hero-deck">A rolling view of aircraft positions, altitude, speed, and origin signals across the selected airspace.</p>
+            <div class="hero-note"><span class="note-line"></span><span>OpenSky state vectors · refreshed every 30 seconds</span></div>
+          </div>
+          <div class="hero-stamp" aria-label="API status">
+            <span class="stamp-kicker">ACTIVE AIRSPACE</span>
+            <strong id="windowLabel">Europe / Atlantic</strong>
+            <span class="stamp-coordinates" id="windowCoordinates">35°N–72°N · 25°W–45°E</span>
+            <span class="stamp-state" id="stampState"><span class="state-dot loading"></span> Connecting to live feed</span>
+          </div>
+        </section>
+
+        <section class="status-strip" aria-live="polite">
+          <div class="status-item"><span class="status-label">DATA STATUS</span><strong id="dataStatus">Loading live states…</strong></div>
+          <div class="status-item"><span class="status-label">LAST UPDATED</span><strong id="lastUpdated">Waiting for first snapshot</strong></div>
+          <div class="status-item"><span class="status-label">NEXT REFRESH</span><strong id="nextRefresh">—</strong></div>
+          <div class="status-item status-source"><span class="status-label">SOURCE</span><strong><a href="https://opensky-network.org/" target="_blank" rel="noreferrer">opensky-network.org ↗</a></strong></div>
+        </section>
+
+        <section class="atlas-layout">
+          <div class="map-column">
+            <div class="section-heading map-heading">
+              <div>
+                <span class="eyebrow">01 / LIVE MAP</span>
+                <h2>Aircraft in motion</h2>
+              </div>
+              <div class="map-legend"><span class="legend-aircraft">✈</span><span>Each marker is a live state vector</span></div>
+            </div>
+            <div class="map-frame">
+              <div id="flightMap" class="flight-map" aria-label="Live aircraft map"></div>
+              <div class="map-overlay map-overlay-top"><span id="mapCount">0 aircraft plotted</span><span class="overlay-separator"></span><span id="mapRegion">Europe / Atlantic</span></div>
+              <div class="map-overlay map-overlay-bottom"><span class="coordinate-grid-icon">⊞</span><span>Real basemap · Esri World Street Map · live telemetry</span></div>
+              <div id="mapEmpty" class="map-empty" hidden><div class="empty-icon">◎</div><strong>No aircraft in this window</strong><span>Try another region or refresh the live snapshot.</span></div>
+            </div>
+            <p class="caption">Positions are approximations from aircraft transponder broadcasts. A marker can disappear between snapshots when a flight leaves the selected bounds or stops transmitting.</p>
+          </div>
+
+          <aside class="insight-column">
+            <div class="section-heading"><div><span class="eyebrow">02 / AT A GLANCE</span><h2>Signal, distilled</h2></div></div>
+            <div class="metric-stack">
+              <article class="metric-card metric-primary"><span class="metric-label">TRACKED AIRCRAFT</span><strong id="trackedAircraft">—</strong><span class="metric-foot">states in current API response</span></article>
+              <article class="metric-card"><span class="metric-label">MEDIAN ALTITUDE</span><strong id="medianAltitude">—</strong><span class="metric-foot">above mean sea level</span></article>
+              <article class="metric-card"><span class="metric-label">MEDIAN SPEED</span><strong id="medianSpeed">—</strong><span class="metric-foot">ground velocity</span></article>
+              <article class="metric-card"><span class="metric-label">COUNTRIES REACHED</span><strong id="countryCount">—</strong><span class="metric-foot">origin countries in view</span></article>
+            </div>
+            <div class="coverage-card"><div class="coverage-copy"><span class="metric-label">COVERAGE WINDOW</span><strong id="coverageValue">—</strong><span class="metric-foot">of the current region with reported coordinates</span></div><div class="coverage-ring" id="coverageRing"><span id="coveragePercent">—</span></div></div>
+          </aside>
+        </section>
+
+        <section class="explore-section">
+          <div class="section-heading explore-heading"><div><span class="eyebrow">03 / EXPLORE THE SIGNAL</span><h2>Patterns in this snapshot</h2></div><p class="section-intro">The charts below are calculated from the same live response as the map. They are not historical totals.</p></div>
+          <div class="charts-grid">
+            <article class="chart-card chart-wide"><div class="chart-head"><div><span class="metric-label">ACTIVITY PULSE</span><h3>Aircraft across refreshes</h3></div><span class="chart-note" id="historyNote">Waiting for more snapshots</span></div><div class="chart-canvas-wrap"><svg id="activityChart" class="chart-svg" viewBox="0 0 760 190" role="img" aria-label="Aircraft count across recent refreshes"></svg></div></article>
+            <article class="chart-card"><div class="chart-head"><div><span class="metric-label">ALTITUDE PROFILE</span><h3>Where the aircraft are</h3></div><span class="chart-note">thousands of feet</span></div><div class="chart-canvas-wrap"><svg id="altitudeChart" class="chart-svg" viewBox="0 0 460 210" role="img" aria-label="Aircraft by altitude band"></svg></div></article>
+            <article class="chart-card"><div class="chart-head"><div><span class="metric-label">ORIGIN MIX</span><h3>Who is broadcasting</h3></div><span class="chart-note">top 5 countries</span></div><div class="chart-canvas-wrap"><svg id="countryChart" class="chart-svg" viewBox="0 0 460 210" role="img" aria-label="Aircraft by origin country"></svg></div></article>
+          </div>
+        </section>
+
+        <section class="data-section">
+          <div class="section-heading data-heading"><div><span class="eyebrow">04 / FLIGHT INDEX</span><h2>Browse live states</h2></div><div class="table-meta"><span id="visibleCount">0 visible</span><span class="overlay-separator"></span><span>auto-refresh <span class="auto-refresh-dot"></span></span></div></div>
+          <div class="filter-bar">
+            <label class="search-field"><span class="sr-only">Search callsign or aircraft ID</span><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="Search callsign or aircraft ID" autocomplete="off" /></label>
+            <label class="control-field"><span>REGION</span><select id="regionSelect" aria-label="Choose map region"><option value="europe">Europe / Atlantic</option><option value="north-america">North America</option><option value="asia-pacific">Asia Pacific</option><option value="global">Global view</option></select></label>
+            <label class="control-field"><span>ORIGIN</span><select id="countrySelect" aria-label="Filter by origin country"><option value="all">All countries</option></select></label>
+            <label class="control-field range-field"><span>MIN ALTITUDE <b id="altitudeValue">0 ft</b></span><input id="altitudeRange" type="range" min="0" max="45000" step="1000" value="0" /></label>
+            <label class="control-field range-field"><span>MIN SPEED <b id="speedValue">0 kt</b></span><input id="speedRange" type="range" min="0" max="600" step="10" value="0" /></label>
+            <button id="clearFilters" class="clear-button" type="button">Clear filters</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th><button class="sort-button" data-sort="callsign">CALLSIGN <span>↕</span></button></th><th><button class="sort-button" data-sort="country">ORIGIN <span>↕</span></button></th><th><button class="sort-button" data-sort="altitude">ALTITUDE <span>↕</span></button></th><th><button class="sort-button" data-sort="speed">SPEED <span>↕</span></button></th><th><button class="sort-button" data-sort="heading">HEADING <span>↕</span></button></th><th>POSITION</th><th>IDENTIFIER</th></tr></thead><tbody id="flightTableBody"><tr class="table-state"><td colspan="7"><div class="table-loading"><span class="spinner"></span> Waiting for live telemetry from OpenSky…</div></td></tr></tbody></table></div>
+          <div class="table-footer"><span>Showing <strong id="tableRange">0–0</strong> of <strong id="tableTotal">0</strong> states</span><span class="table-footnote">Null telemetry fields are shown as —</span></div>
+        </section>
+
+        <section class="about-strip"><div class="about-mark">⌁</div><div><span class="eyebrow">HOW TO READ THIS</span><h2>A state vector is a single moment in a moving story.</h2><p>OpenSky receives transponder data from aircraft and compatible receivers around the world. Altitude is reported above mean sea level, speed is ground velocity in knots, and the origin field identifies the aircraft’s registered country—not necessarily its airline or destination.</p></div><a class="text-link" href="https://openskynetwork.github.io/opensky-api/rest.html" target="_blank" rel="noreferrer">Read the API documentation ↗</a></section>
+      </main>
+
+      <footer class="footer"><span>FLIGHTPULSE / LIVE TELEMETRY ATLAS</span><span>Built for curious observers of the sky.</span><span id="footerApiState">API connection pending</span></footer>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

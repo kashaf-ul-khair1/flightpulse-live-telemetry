@@ -1,0 +1,5 @@
+.aircraft-marker { background: transparent; border: 0; }
+.aircraft-marker span { display: block; color: #19d3c5; font-size: 18px; line-height: 20px; text-shadow: 0 0 0 #07111f, 0 0 7px rgba(25, 211, 197, .95); transform-origin: center; }
+.popup { font-family: "Space Grotesk", sans-serif; color: #123b5d; line-height: 1.5; font-size: 11px; }
+.popup strong { font-size: 14px; }
+.popup span { color: #4b6576; }
